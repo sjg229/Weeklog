@@ -1,359 +1,184 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Weeklog · Weekly goals</title>
-  <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; background: #f7f7ef; color: #22382e; font: 16px system-ui, sans-serif; }
-    header, .row, .tools, .task { display: flex; align-items: center; gap: 10px; }
-    header, .row { justify-content: space-between; }
-    header { background: #20392e; color: white; padding: 16px 6vw; }
-    header strong { font-size: 22px; }
-    main { max-width: 1450px; margin: auto; padding: 30px 6vw; }
-    h1, h2 { font-family: Georgia, serif; font-weight: 500; }
-    h1 { font-size: clamp(40px, 6vw, 62px); margin: 6px 0 20px; }
-    h2, h3 { margin: 0; overflow-wrap: anywhere; }
-    button, input { font: inherit; }
-    button { cursor: pointer; padding: 8px 13px; border: 1px solid #b8c5b8; border-radius: 8px; background: #fffefa; color: #22382e; }
-    button:hover { background: #edf1e5; }
-    .primary { background: #244735; color: white; }
-    .primary:hover { background: #335d47; }
-    .tools, .row { flex-wrap: wrap; }
-    .summary { margin: 22px 0; padding: 17px 20px; background: #e3ecd8; border-radius: 12px; }
-    progress { width: 100%; accent-color: #38754e; }
-    #board { display: flex; align-items: flex-start; gap: 16px; overflow-x: auto; padding-bottom: 18px; }
-    .goal, .habit { border: 1px solid #d3d9cc; border-radius: 12px; background: #fffefa; overflow: hidden; }
-    .goal { flex: 0 0 280px; }
-    .goalhead { padding: 18px; background: #dde7da; }
-    .goal:nth-child(3n+2) .goalhead { background: #ece1d0; }
-    .goal:nth-child(3n) .goalhead { background: #dddfee; }
-    .task { justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #efefe8; }
-    .task label { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; min-width: 0; }
-    .task input { width: 19px; height: 19px; flex: none; accent-color: #356447; }
-    .task input:checked + span { text-decoration: line-through; color: #677768; }
-    .quiet { background: transparent; border: 0; text-decoration: underline; font-size: 14px; }
-    .foot { padding: 12px; }
-    dialog { width: min(390px, 92vw); border: 1px solid #bac5b8; border-radius: 14px; padding: 22px; color: inherit; }
-    dialog::backdrop { background: #14251b66; }
-    form label { display: block; margin: 14px 0; }
-    form input { display: block; width: 100%; margin-top: 5px; border: 1px solid #acb9ac; border-radius: 7px; padding: 9px; }
-    #drawer { width: 50vw; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0 0 0 auto; background: #f7f7ef; border-radius: 16px 0 0 16px; }
-    .habit { padding: 16px; margin-top: 14px; }
-    .clock { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 16px 0; }
-    .clock span { text-align: center; font-size: 12px; }
-    .clock b { display: block; font-size: 22px; }
-    @media (max-width: 700px) {
-      #drawer { width: 100%; height: 65dvh; margin: auto 0 0; border-radius: 16px 16px 0 0; }
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Weeklog · Weekly goals</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7ef;color:#22382e;font:16px system-ui,sans-serif}header{background:#20392e;color:#fff;padding:18px 6vw;display:flex;align-items:center;gap:10px;font-weight:750;font-size:21px}header b{color:#d2ea94}main{max-width:1400px;margin:auto;padding:44px 6vw}h1,h2{font-family:Georgia,serif;font-weight:500}h1{font-size:clamp(42px,6vw,66px);margin:0 0 22px;letter-spacing:-.05em}.bar,nav,.stats,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.bar,.stats,.row{justify-content:space-between}button,input{font:inherit}button{cursor:pointer;border:1px solid #bac5b8;color:inherit;background:#fffefa;padding:8px 14px;border-radius:8px}.primary{background:#244735;color:white;border-color:#244735}#dates{margin-right:8px;font-weight:650}section{margin:26px 0;background:#e3ecd8;border-radius:12px;padding:18px 22px}.track{background:#c6d4bb;height:7px;border-radius:5px;margin-top:12px;overflow:hidden}.fill{height:100%;background:#38754e}.board{display:flex;overflow-x:auto;gap:16px;padding:0 0 20px;align-items:flex-start}article,.add{width:280px;flex:none;border-radius:12px}article{background:#fffefa;border:1px solid #d3d9cc;overflow:hidden}article h2{margin:0;font-size:28px;overflow-wrap:anywhere}.head{padding:20px;background:#dde7da;border-bottom:1px solid #d3d9cc}article:nth-child(3n+2) .head{background:#ece1d0}article:nth-child(3n) .head{background:#dddfee}.head small{display:block;margin-top:6px}label.task{display:flex;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid #efefe8;overflow-wrap:anywhere}.task input{width:20px;height:20px;accent-color:#356447;flex:none}.task input:checked+span{text-decoration:line-through;color:#69786e}.add{background:transparent;border:1px dashed #96ab95;min-height:104px}dialog{border:1px solid #b4c3b2;border-radius:14px;color:inherit;width:min(380px,90vw);padding:24px}dialog::backdrop{background:#15241b66}dialog h2{margin-top:0}form label{display:block;margin:16px 0}form input{display:block;width:100%;padding:10px;margin-top:5px;border:1px solid #aabaa7;border-radius:6px}#error{color:#933}.subtle{font-size:14px}button:focus-visible,input:focus-visible{outline:3px solid #a68037;outline-offset:2px}
+header button{margin-left:auto;background:transparent;color:white;border-color:#809384;font-size:15px}.taskrow{display:flex;align-items:center;border-bottom:1px solid #efefe8;padding-right:8px}.taskrow label{flex:1;min-width:0;border:0}.quiet{font-size:13px;background:transparent;border:0;text-decoration:underline}.foot{display:flex;justify-content:space-between;padding:12px}.drawer{margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(50vw,780px);max-width:100%;border-radius:18px 0 0 18px;background:#f7f7ef;padding:28px}.habit{width:auto;padding:18px;margin:14px 0}.clock{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:18px 0}.clock span{display:block;text-align:center;font-size:12px}.clock b{display:block;font-size:22px}.habit button{margin-right:8px}.drawer h2{margin:0}.habit h3{margin:0;overflow-wrap:anywhere}@media(max-width:700px){.drawer{width:100%;height:65dvh;margin:auto 0 0;border-radius:18px 18px 0 0;padding:18px}}</style>
+<div id="accountBar" hidden style="padding:12px 6vw;background:#dde7da"><span id="accountState" role="status"></span> <button id="login" hidden>Continue with Google</button><button id="logout" hidden>Sign out</button></div><header><b aria-hidden="true">▤</b> Weeklog<button id="habitsButton">Bad habits</button></header><main><h1>Weekly goals</h1><div class="bar"><nav aria-label="Choose week"><span id="dates"></span><button id="prev" aria-label="Previous week">‹</button><button id="next" aria-label="Next week">›</button><button id="current">This week</button></nav><button class="primary" id="new">+ Add goal</button></div><section><div class="stats"><strong>Weekly progress</strong><span id="count" aria-live="polite"></span></div><div class="track"><div class="fill" id="fill"></div></div></section><div class="board" id="board"></div><p id="error" role="alert"></p></main>
+<dialog id="dialog"><form id="form"><h2>Add a weekly goal</h2><label>Goal name<input id="name" required maxlength="80" placeholder="e.g. Lift"></label><label>Times per week<input id="target" type="number" min="1" max="999" value="3" required></label><p class="subtle">Repeats from the selected week onward.</p><div class="row"><button type="button" id="cancel">Cancel</button><button class="primary">Add goal</button></div></form></dialog>
+<dialog class="drawer" id="drawer" aria-labelledby="habitTitle"><div class="row"><h2 id="habitTitle">Bad habits</h2><button id="closeDrawer">Close</button></div><form id="habitForm"><label>Habit name<input id="habitName" required maxlength="80"></label><label>Counting from<input id="since" type="datetime-local" required></label><button class="primary">+ Add habit</button></form><div id="habitList"></div><p id="habitError" role="alert"></p></dialog>
+<dialog id="editDate"><form id="dateForm"><h2>Edit streak start</h2><label>Counting from<input id="dateValue" type="datetime-local" required></label><div class="row"><button id="cancelDate" type="button">Cancel</button><button class="primary">Save start time</button></div></form></dialog>
+<script>
+const $=id=>document.getElementById(id), storageKey='weeklog.v1';
+function monday(){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d}
+function key(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+let week=monday();
+const initial={goals:[{id:'lift',name:'Lift',target:3,start:key(week)}],weeks:{}};
+// Paste your Firebase web configuration object here to enable accounts on HTTPS.
+const firebaseConfig = null;
+const cloudMode = Boolean(firebaseConfig) && location.protocol === 'https:';
+let accountData = null, saveAccount = null;
+function read(){if(cloudMode)return accountData || {goals:[],weeks:{}};return JSON.parse(localStorage.getItem(storageKey))||initial}
+function change(fn){if(cloudMode){if(saveAccount)saveAccount(fn);return}try{const data=read();fn(data);localStorage.setItem(storageKey,JSON.stringify(data));render()}catch{($('drawer').open?$('habitError'):$('error')).textContent='Could not save your change. Check browser storage and try again.'}}
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+function openForm(){$('form').reset();$('dialog').showModal();$('name').focus()}
+function render(){
+ const data=read(),w=key(week),end=new Date(week);end.setDate(end.getDate()+6);
+ $('dates').textContent=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',year:'numeric'}).formatRange(week,end);
+ const board=$('board');board.replaceChildren();let total=0,done=0;
+ for(const g of data.goals.filter(g=>g.start<=w && (!g.end || w<g.end))){
+ const items=itemsFor(g).filter(item=>item.start<=w && (!item.end || w<item.end));
+ const checks=data.weeks[w]?.[g.id]||[];
+ const completed=items.filter(item=>checks.includes(item.id)).length;
+ const card=el('article'),head=el('div','head');
+ head.append(el('h2','',g.name),el('small','',completed+' of '+items.length+' complete'));card.append(head);
+ total+=items.length;done+=completed;
+ items.forEach((item,index)=>{
+ const title=g.name+' '+(index+1);
+ const row=el('div','taskrow'),label=el('label','task'),box=el('input');box.type='checkbox';box.checked=checks.includes(item.id);box.id=g.id+'-'+item.id;
+ box.onchange=()=>{change(d=>{const group=d.weeks[w]??={};const set=new Set(group[g.id]);if(box.checked)set.add(item.id);else set.delete(item.id);group[g.id]=[...set]});$(box.id)?.focus()};
+ label.append(box,el('span','',title));
+ const remove=button('×',()=>editItems(g.id,items=>{const selected=items.find(x=>x.id===item.id);selected.end=w}));
+ remove.setAttribute('aria-label','Remove '+title+' from this week onward');remove.title='Remove from this week onward';
+ row.append(label,remove);card.append(row)});
+ const foot=el('div','foot');
+ foot.append(button('+ Add item',()=>editItems(g.id,items=>items.push({id:crypto.randomUUID(),start:w}))),
+ button('Delete list',()=>{if(confirm('Delete “'+g.name+'” from this week onward? Earlier weeks will stay saved.'))change(d=>{d.goals.find(x=>x.id===g.id).end=w})},'quiet'));
+ card.append(foot);board.append(card)}
+ const add=el('button','add','+ Add goal column');add.onclick=openForm;board.append(add);
+ $('count').textContent=done+' / '+total+' completed';$('fill').style.width=(total?100*done/total:0)+'%';if($('drawer').open)renderHabits()}
+function itemsFor(goal){
+ return goal.items || Array.from({length:goal.target},(_,i)=>({id:i+1,start:goal.start}));
+}
+function editItems(id,edit){
+ change(data=>{const goal=data.goals.find(g=>g.id===id);goal.items=itemsFor(goal);edit(goal.items)});
+}
+function button(text,action,cls){
+ const node=el('button',cls,text);node.type='button';node.onclick=action;return node;
+}
+function elapsed(start,now){
+ const from=new Date(start),to=new Date(Math.max(start,now));
+ let months=(to.getFullYear()-from.getFullYear())*12+to.getMonth()-from.getMonth();
+ function anniversary(n){
+  const date=new Date(from);date.setDate(1);date.setMonth(date.getMonth()+n);
+  const last=new Date(date.getFullYear(),date.getMonth()+1,0).getDate();
+  date.setDate(Math.min(from.getDate(),last));return date;
+ }
+ if(anniversary(months)>to)months--;
+ const anchor=anniversary(months);
+ let days=Math.round((Date.UTC(to.getFullYear(),to.getMonth(),to.getDate())-Date.UTC(anchor.getFullYear(),anchor.getMonth(),anchor.getDate()))/86400000);
+ const dayStart=new Date(anchor);dayStart.setDate(anchor.getDate()+days);
+ if(dayStart>to){days--;dayStart.setDate(dayStart.getDate()-1)}
+ return [Math.floor(months/12),months%12,Math.floor(days/7),days%7,Math.floor((to-dayStart)/3600000)];
+}
+function updateClocks(){
+ for(const clock of document.querySelectorAll('.clock')){
+  const values=elapsed(Number(clock.dataset.start),Date.now());
+  clock.querySelectorAll('b').forEach((node,i)=>node.textContent=values[i]);
+ }
+}
+function renderHabits(){
+ const list=$('habitList');list.replaceChildren();
+ for(const habit of read().habits||[]){
+  const card=el('article','habit'),clock=el('div','clock');clock.dataset.start=habit.start;
+  for(const unit of ['Years','Months','Weeks','Days','Hours']){
+   const cell=el('span');cell.append(el('b'),unit);clock.append(cell);
+  }
+  const reset=button('Log a slip',()=>{
+   if(confirm('Restart the timer for “'+habit.name+'” from now?'))change(d=>{d.habits.find(h=>h.id===habit.id).start=Date.now()});
+  });
+  const remove=button('Delete habit',()=>{
+   if(confirm('Delete “'+habit.name+'” and its timer?'))change(d=>{d.habits=d.habits.filter(h=>h.id!==habit.id)});
+  },'quiet');
+  const edit=button('Edit start time',()=>{
+    $('dateForm').dataset.id=habit.id;
+    $('dateValue').value=localMinute(new Date(habit.start));
+    $('dateValue').max=localMinute();
+    $('editDate').showModal();
+  });
+  card.append(el('h3','',habit.name),el('small','', 'Since '+new Date(habit.start).toLocaleString()),clock,edit,reset,remove);list.append(card);
+ }
+ updateClocks();
+}
+$('cancelDate').onclick=()=>$('editDate').close();
+$('dateForm').onsubmit=event=>{
+ event.preventDefault();
+ const start=new Date($('dateValue').value).getTime(), id=$('dateForm').dataset.id;
+ if(!Number.isFinite(start)||start>Date.now())return;
+ change(data=>{data.habits.find(h=>h.id===id).start=start});
+ $('editDate').close();
+};
+function localMinute(now=new Date()){
+ return new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,16);
+}
+$('habitsButton').onclick=()=>{$('since').value=localMinute();renderHabits();$('drawer').showModal()};
+$('closeDrawer').onclick=()=>$('drawer').close();
+$('habitForm').onsubmit=e=>{
+ e.preventDefault();const name=$('habitName').value.trim(),start=new Date($('since').value).getTime();
+ if(!name||!Number.isFinite(start)||start>Date.now()){$('habitError').textContent='Enter a habit name and a start time up to the current time.';return}
+ $('habitError').textContent='';
+ change(d=>{(d.habits??=[]).push({id:crypto.randomUUID(),name,start})});$('habitName').value='';$('since').value=localMinute();
+};
+setInterval(()=>{if($('drawer').open)updateClocks()},1000);
+function move(n){week.setDate(week.getDate()+n);render()}
+$('prev').onclick=()=>move(-7);$('next').onclick=()=>move(7);$('current').onclick=()=>{week=monday();render()};$('new').onclick=openForm;$('cancel').onclick=()=>$('dialog').close();
+$('form').onsubmit=e=>{e.preventDefault();const name=$('name').value.trim();if(!name){$('name').focus();return}change(d=>d.goals.push({id:crypto.randomUUID(),name,target:Number($('target').value),start:key(week)}));$('dialog').close();$('board').scrollLeft=$('board').scrollWidth};
+function lockBoard(locked){
+ document.querySelector('main').inert=locked;
+ $('habitsButton').disabled=locked;
+}
+async function startAccounts(){
+ lockBoard(true);
+ $('accountBar').hidden=false;
+ $('accountState').textContent='Connecting to Google sign-in…';
+ const base='https://www.gstatic.com/firebasejs/11.10.0/';
+ const [appSdk,authSdk,dbSdk]=await Promise.all(['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(path=>import(base+path)));
+ const app=appSdk.initializeApp(firebaseConfig),auth=authSdk.getAuth(app),db=dbSdk.getFirestore(app);
+ const provider=new authSdk.GoogleAuthProvider();
+ provider.setCustomParameters({prompt:'select_account'});
+ let unsubscribe=()=>{}, generation=0;
+ $('login').onclick=async()=>{
+  try{await authSdk.signInWithPopup(auth,provider)}
+  catch(error){$('accountState').textContent='Sign-in did not finish. '+error.code}
+ };
+ $('logout').onclick=()=>authSdk.signOut(auth).catch(()=>alert('Sign-out failed. Try again.'));
+ authSdk.onAuthStateChanged(auth,user=>{
+  const session=++generation;
+  unsubscribe();saveAccount=null;accountData=null;lockBoard(true);
+  document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
+  $('habitList').replaceChildren();$('habitForm').reset();$('form').reset();$('dateForm').reset();
+  $('habitError').textContent='';$('error').textContent='';week=monday();render();
+  $('login').hidden=!!user;$('logout').hidden=!user;
+  $('accountState').textContent=user?'Loading your goals…':'Sign in to open your personal goals.';
+  if(!user)return;
+  const ref=dbSdk.doc(db,'weeklogUsers',user.uid);
+  let version=0;
+  unsubscribe=dbSdk.onSnapshot(ref,snap=>{
+   if(session!==generation)return;
+   version=snap.data()?.version || 0;
+   accountData=snap.exists()?JSON.parse(snap.data().board):structuredClone(initial);
+   $('accountState').textContent=user.email || 'Signed in';
+   lockBoard(false);render();
+   saveAccount=async edit=>{
+    const expected=version;
+    try{
+     const draft=structuredClone(accountData);
+     edit(draft);
+     const board=JSON.stringify(draft);
+     await dbSdk.runTransaction(db,async transaction=>{
+      const latest=await transaction.get(ref);
+      if(session!==generation || (latest.data()?.version || 0)!==expected)throw Error('changed');
+      transaction.set(ref,{board,version:expected+1});
+     });
+    }catch(error){
+     if(session===generation){render();alert(error.message==='changed'?'The board changed. Please try your edit again.':'Could not save. Check your connection and try again.')}
     }
-  </style>
-</head>
-<body>
-  <header><strong>Weeklog</strong><button id="openHabits">Bad habits</button></header>
-  <main>
-    <h1>Weekly goals</h1>
-    <div class="row">
-      <nav class="tools" aria-label="Week navigation">
-        <strong id="dates"></strong>
-        <button id="prev" aria-label="Previous week">‹</button>
-        <button id="next" aria-label="Next week">›</button>
-        <button id="today">This week</button>
-      </nav>
-      <button id="newGoal" class="primary">+ Add goal</button>
-    </div>
-    <div class="summary">
-      <div class="row"><strong>Weekly progress</strong><span id="count"></span></div>
-      <progress id="progress" aria-label="Weekly progress" value="0" max="1"></progress>
-    </div>
-    <div id="board"></div>
-  </main>
-
-  <dialog id="goalDialog" aria-labelledby="goalTitle">
-    <form id="goalForm">
-      <h2 id="goalTitle">Add a weekly goal</h2>
-      <label>Goal name<input id="goalName" required maxlength="80" placeholder="Lift"></label>
-      <label>Times per week<input id="target" type="number" min="1" max="999" value="3" required></label>
-      <p>Repeats from the selected week onward.</p>
-      <div class="row"><button type="button" id="cancelGoal">Cancel</button><button class="primary">Add goal</button></div>
-    </form>
-  </dialog>
-
-  <dialog id="drawer" aria-labelledby="habitTitle">
-    <div class="row"><h2 id="habitTitle">Bad habits</h2><button id="closeHabits">Close</button></div>
-    <form id="habitForm">
-      <label>Habit name<input id="habitName" maxlength="80" required></label>
-      <label>Counting from<input id="since" type="datetime-local" required></label>
-      <button class="primary">+ Add habit</button>
-    </form>
-    <div id="habits"></div>
-  </dialog>
-
-  <script>
-    const $ = id => document.getElementById(id);
-    const storageKey = 'weeklog.v1';
-
-    function monday() {
-      const date = new Date();
-      date.setHours(12, 0, 0, 0);
-      date.setDate(date.getDate() - (date.getDay() + 6) % 7);
-      return date;
-    }
-
-    function dateKey(date) {
-      return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'),
-        String(date.getDate()).padStart(2, '0')].join('-');
-    }
-
-    let week = monday();
-
-    function read() {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) return JSON.parse(saved);
-      const data = {
-        goals: [{ id: 'lift', name: 'Lift', target: 3, start: dateKey(monday()) }],
-        weeks: {}, habits: []
-      };
-      localStorage.setItem(storageKey, JSON.stringify(data));
-      return data;
-    }
-
-    function save(edit) {
-      try {
-        const data = read();
-        edit(data);
-        localStorage.setItem(storageKey, JSON.stringify(data));
-      } catch {
-        alert('Your change could not be saved. Check that browser storage is available.');
-        return false;
-      }
-      render();
-      return true;
-    }
-
-    function element(tag, className, text) {
-      const node = document.createElement(tag);
-      if (className) node.className = className;
-      if (text !== undefined) node.textContent = text;
-      return node;
-    }
-
-    function button(label, action, className) {
-      const node = element('button', className, label);
-      node.type = 'button';
-      node.onclick = action;
-      return node;
-    }
-
-    function itemsFor(goal) {
-      return goal.items || Array.from({ length: goal.target }, (_, i) => ({
-        id: i + 1, start: goal.start
-      }));
-    }
-
-    function active(entry, weekKey) {
-      return entry.start <= weekKey && (!entry.end || weekKey < entry.end);
-    }
-
-    function editItems(goalId, edit) {
-      save(data => {
-        const goal = data.goals.find(g => g.id === goalId);
-        goal.items = itemsFor(goal);
-        edit(goal.items);
-      });
-    }
-
-    function render() {
-      const data = read();
-      const weekKey = dateKey(week);
-      const end = new Date(week);
-      end.setDate(end.getDate() + 6);
-      $('dates').textContent = new Intl.DateTimeFormat('en-US', {
-        month: 'short', day: 'numeric', year: 'numeric'
-      }).formatRange(week, end);
-
-      const board = $('board');
-      board.replaceChildren();
-      let total = 0, done = 0;
-
-      for (const goal of data.goals.filter(g => active(g, weekKey))) {
-        const items = itemsFor(goal).filter(item => active(item, weekKey));
-        const checks = data.weeks[weekKey]?.[goal.id] || [];
-        const completed = items.filter(item => checks.includes(item.id)).length;
-        total += items.length;
-        done += completed;
-
-        const card = element('article', 'goal');
-        const head = element('div', 'goalhead');
-        head.append(element('h2', '', goal.name),
-          element('small', '', `${completed} of ${items.length} complete`));
-        card.append(head);
-
-        items.forEach((item, index) => {
-          const title = `${goal.name} ${index + 1}`;
-          const row = element('div', 'task');
-          const label = element('label');
-          const box = element('input');
-          box.type = 'checkbox';
-          box.checked = checks.includes(item.id);
-          box.onchange = () => save(d => {
-            const group = d.weeks[weekKey] ??= {};
-            const set = new Set(group[goal.id]);
-            if (box.checked) set.add(item.id);
-            else set.delete(item.id);
-            group[goal.id] = [...set];
-          });
-          label.append(box, element('span', '', title));
-          const remove = button('×', () => editItems(goal.id, list => {
-            list.find(x => x.id === item.id).end = weekKey;
-          }));
-          remove.title = `Remove ${title} from this week onward`;
-          remove.setAttribute('aria-label', remove.title);
-          row.append(label, remove);
-          card.append(row);
-        });
-
-        const foot = element('div', 'row foot');
-        foot.append(button('+ Add item', () => editItems(goal.id, list => {
-          list.push({ id: crypto.randomUUID(), start: weekKey });
-        })));
-        foot.append(button('Delete list', () => {
-          if (confirm(`Delete “${goal.name}” from this week onward? Earlier weeks stay saved.`)) {
-            save(d => { d.goals.find(g => g.id === goal.id).end = weekKey; });
-          }
-        }, 'quiet'));
-        card.append(foot);
-        board.append(card);
-      }
-
-      $('count').textContent = `${done} / ${total} completed`;
-      $('progress').max = total || 1;
-      $('progress').value = done;
-      if ($('drawer').open) renderHabits(data);
-    }
-
-    function moveWeek(days) {
-      week.setDate(week.getDate() + days);
-      render();
-    }
-
-    $('prev').onclick = () => moveWeek(-7);
-    $('next').onclick = () => moveWeek(7);
-    $('today').onclick = () => { week = monday(); render(); };
-    $('newGoal').onclick = () => {
-      $('goalForm').reset();
-      $('goalDialog').showModal();
-      $('goalName').focus();
-    };
-    $('cancelGoal').onclick = () => $('goalDialog').close();
-    $('goalForm').onsubmit = event => {
-      event.preventDefault();
-      const name = $('goalName').value.trim();
-      if (!name) return $('goalName').focus();
-      if (save(data => data.goals.push({
-        id: crypto.randomUUID(), name, target: Number($('target').value), start: dateKey(week)
-      }))) {
-        $('goalDialog').close();
-        $('board').scrollLeft = $('board').scrollWidth;
-      }
-    };
-
-    function elapsed(start, now) {
-      const from = new Date(start);
-      const to = new Date(Math.max(start, now));
-      let months = (to.getFullYear() - from.getFullYear()) * 12
-        + to.getMonth() - from.getMonth();
-
-      function afterMonths(n) {
-        const date = new Date(from);
-        date.setDate(1);
-        date.setMonth(date.getMonth() + n);
-        const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
-        date.setDate(Math.min(from.getDate(), lastDay));
-        return date;
-      }
-
-      if (afterMonths(months) > to) months--;
-      const anchor = afterMonths(months);
-      const calendarDay = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
-      let days = Math.round((calendarDay(to) - calendarDay(anchor)) / 86400000);
-      const lastDay = new Date(anchor);
-      lastDay.setDate(anchor.getDate() + days);
-      if (lastDay > to) {
-        days--;
-        lastDay.setDate(lastDay.getDate() - 1);
-      }
-      const hours = Math.floor((to - lastDay) / 3600000);
-      return [Math.floor(months / 12), months % 12, Math.floor(days / 7), days % 7, hours];
-    }
-
-    function updateClocks() {
-      for (const clock of document.querySelectorAll('.clock')) {
-        const values = elapsed(Number(clock.dataset.start), Date.now());
-        clock.querySelectorAll('b').forEach((node, i) => { node.textContent = values[i]; });
-      }
-    }
-
-    function renderHabits(data) {
-      const list = $('habits');
-      list.replaceChildren();
-      for (const habit of data.habits || []) {
-        const card = element('article', 'habit');
-        const clock = element('div', 'clock');
-        clock.dataset.start = habit.start;
-        for (const unit of ['Years', 'Months', 'Weeks', 'Days', 'Hours']) {
-          const cell = element('span');
-          cell.append(element('b'), unit);
-          clock.append(cell);
-        }
-        const actions = element('div', 'tools');
-        actions.append(button('Log a slip', () => {
-          if (confirm(`Restart the timer for “${habit.name}” from now?`)) {
-            save(d => { d.habits.find(h => h.id === habit.id).start = Date.now(); });
-          }
-        }), button('Delete habit', () => {
-          if (confirm(`Delete “${habit.name}” and its timer?`)) {
-            save(d => { d.habits = d.habits.filter(h => h.id !== habit.id); });
-          }
-        }, 'quiet'));
-        card.append(element('h3', '', habit.name),
-          element('small', '', 'Since ' + new Date(habit.start).toLocaleString()),
-          clock, actions);
-        list.append(card);
-      }
-      updateClocks();
-    }
-
-    function localMinute() {
-      const now = new Date();
-      return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
-        .toISOString().slice(0, 16);
-    }
-
-    $('openHabits').onclick = () => {
-      $('since').value = localMinute();
-      renderHabits(read());
-      $('drawer').showModal();
-    };
-    $('closeHabits').onclick = () => $('drawer').close();
-    $('habitForm').onsubmit = event => {
-      event.preventDefault();
-      const name = $('habitName').value.trim();
-      const start = new Date($('since').value).getTime();
-      if (!name) return $('habitName').focus();
-      if (!Number.isFinite(start) || start > Date.now()) {
-        alert('Choose a start time in the past or present.');
-        return;
-      }
-      if (save(d => { (d.habits ??= []).push({ id: crypto.randomUUID(), name, start }); })) {
-        $('habitName').value = '';
-        $('since').value = localMinute();
-      }
-    };
-
-    setInterval(() => { if ($('drawer').open) updateClocks(); }, 1000);
-    window.addEventListener('storage', render);
-    render();
-  </script>
-</body>
-</html>
+   };
+  },()=>{if(session===generation){saveAccount=null;accountData=null;document.querySelectorAll('dialog[open]').forEach(d=>d.close());$('habitList').replaceChildren();render();lockBoard(true);$('accountState').textContent='Could not load your board. Check Firestore setup and reload.'}});
+ });
+}
+if(cloudMode){startAccounts().catch(()=>{$('accountState').textContent='Account setup could not load. Check the Firebase configuration and reload.'})}
+else{
+ window.addEventListener('storage',render);
+ try{if(!localStorage.getItem(storageKey))localStorage.setItem(storageKey,JSON.stringify(initial));render()}catch{$('error').textContent='Enable browser storage to use your goal board.'}
+}
+</script></html>
