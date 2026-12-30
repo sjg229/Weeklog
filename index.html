@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weeklog · Weekly goals</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f7f7ef; color: #22382e; font: 16px system-ui, sans-serif; }
+    header, .row, .tools, .task { display: flex; align-items: center; gap: 10px; }
+    header, .row { justify-content: space-between; }
+    header { background: #20392e; color: white; padding: 16px 6vw; }
+    header strong { font-size: 22px; }
+    main { max-width: 1450px; margin: auto; padding: 30px 6vw; }
+    h1, h2 { font-family: Georgia, serif; font-weight: 500; }
+    h1 { font-size: clamp(40px, 6vw, 62px); margin: 6px 0 20px; }
+    h2, h3 { margin: 0; overflow-wrap: anywhere; }
+    button, input { font: inherit; }
+    button { cursor: pointer; padding: 8px 13px; border: 1px solid #b8c5b8; border-radius: 8px; background: #fffefa; color: #22382e; }
+    button:hover { background: #edf1e5; }
+    .primary { background: #244735; color: white; }
+    .primary:hover { background: #335d47; }
+    .tools, .row { flex-wrap: wrap; }
+    .summary { margin: 22px 0; padding: 17px 20px; background: #e3ecd8; border-radius: 12px; }
+    progress { width: 100%; accent-color: #38754e; }
+    #board { display: flex; align-items: flex-start; gap: 16px; overflow-x: auto; padding-bottom: 18px; }
+    .goal, .habit { border: 1px solid #d3d9cc; border-radius: 12px; background: #fffefa; overflow: hidden; }
+    .goal { flex: 0 0 280px; }
+    .goalhead { padding: 18px; background: #dde7da; }
+    .goal:nth-child(3n+2) .goalhead { background: #ece1d0; }
+    .goal:nth-child(3n) .goalhead { background: #dddfee; }
+    .task { justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #efefe8; }
+    .task label { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; min-width: 0; }
+    .task input { width: 19px; height: 19px; flex: none; accent-color: #356447; }
+    .task input:checked + span { text-decoration: line-through; color: #677768; }
+    .quiet { background: transparent; border: 0; text-decoration: underline; font-size: 14px; }
+    .foot { padding: 12px; }
+    dialog { width: min(390px, 92vw); border: 1px solid #bac5b8; border-radius: 14px; padding: 22px; color: inherit; }
+    dialog::backdrop { background: #14251b66; }
+    form label { display: block; margin: 14px 0; }
+    form input { display: block; width: 100%; margin-top: 5px; border: 1px solid #acb9ac; border-radius: 7px; padding: 9px; }
+    #drawer { width: 50vw; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0 0 0 auto; background: #f7f7ef; border-radius: 16px 0 0 16px; }
+    .habit { padding: 16px; margin-top: 14px; }
+    .clock { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin: 16px 0; }
+    .clock span { text-align: center; font-size: 12px; }
+    .clock b { display: block; font-size: 22px; }
+    @media (max-width: 700px) {
+      #drawer { width: 100%; height: 65dvh; margin: auto 0 0; border-radius: 16px 16px 0 0; }
+    }
+  </style>
+</head>
+<body>
+  <header><strong>Weeklog</strong><button id="openHabits">Bad habits</button></header>
+  <main>
+    <h1>Weekly goals</h1>
+    <div class="row">
+      <nav class="tools" aria-label="Week navigation">
+        <strong id="dates"></strong>
+        <button id="prev" aria-label="Previous week">‹</button>
+        <button id="next" aria-label="Next week">›</button>
+        <button id="today">This week</button>
+      </nav>
+      <button id="newGoal" class="primary">+ Add goal</button>
+    </div>
+    <div class="summary">
+      <div class="row"><strong>Weekly progress</strong><span id="count"></span></div>
+      <progress id="progress" aria-label="Weekly progress" value="0" max="1"></progress>
+    </div>
+    <div id="board"></div>
+  </main>
+
+  <dialog id="goalDialog" aria-labelledby="goalTitle">
+    <form id="goalForm">
+      <h2 id="goalTitle">Add a weekly goal</h2>
+      <label>Goal name<input id="goalName" required maxlength="80" placeholder="Lift"></label>
+      <label>Times per week<input id="target" type="number" min="1" max="999" value="3" required></label>
+      <p>Repeats from the selected week onward.</p>
+      <div class="row"><button type="button" id="cancelGoal">Cancel</button><button class="primary">Add goal</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="drawer" aria-labelledby="habitTitle">
+    <div class="row"><h2 id="habitTitle">Bad habits</h2><button id="closeHabits">Close</button></div>
+    <form id="habitForm">
+      <label>Habit name<input id="habitName" maxlength="80" required></label>
+      <label>Counting from<input id="since" type="datetime-local" required></label>
+      <button class="primary">+ Add habit</button>
+    </form>
+    <div id="habits"></div>
+  </dialog>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const storageKey = 'weeklog.v1';
+
+    function monday() {
+      const date = new Date();
+      date.setHours(12, 0, 0, 0);
+      date.setDate(date.getDate() - (date.getDay() + 6) % 7);
+      return date;
+    }
+
+    function dateKey(date) {
+      return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'),
+        String(date.getDate()).padStart(2, '0')].join('-');
+    }
+
+    let week = monday();
+
+    function read() {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) return JSON.parse(saved);
+      const data = {
+        goals: [{ id: 'lift', name: 'Lift', target: 3, start: dateKey(monday()) }],
+        weeks: {}, habits: []
+      };
+      localStorage.setItem(storageKey, JSON.stringify(data));
+      return data;
+    }
+
+    function save(edit) {
+      try {
+        const data = read();
+        edit(data);
+        localStorage.setItem(storageKey, JSON.stringify(data));
+      } catch {
+        alert('Your change could not be saved. Check that browser storage is available.');
+        return false;
+      }
+      render();
+      return true;
+    }
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function button(label, action, className) {
+      const node = element('button', className, label);
+      node.type = 'button';
+      node.onclick = action;
+      return node;
+    }
+
+    function itemsFor(goal) {
+      return goal.items || Array.from({ length: goal.target }, (_, i) => ({
+        id: i + 1, start: goal.start
+      }));
+    }
+
+    function active(entry, weekKey) {
+      return entry.start <= weekKey && (!entry.end || weekKey < entry.end);
+    }
+
+    function editItems(goalId, edit) {
+      save(data => {
+        const goal = data.goals.find(g => g.id === goalId);
+        goal.items = itemsFor(goal);
+        edit(goal.items);
+      });
+    }
+
+    function render() {
+      const data = read();
+      const weekKey = dateKey(week);
+      const end = new Date(week);
+      end.setDate(end.getDate() + 6);
+      $('dates').textContent = new Intl.DateTimeFormat('en-US', {
+        month: 'short', day: 'numeric', year: 'numeric'
+      }).formatRange(week, end);
+
+      const board = $('board');
+      board.replaceChildren();
+      let total = 0, done = 0;
+
+      for (const goal of data.goals.filter(g => active(g, weekKey))) {
+        const items = itemsFor(goal).filter(item => active(item, weekKey));
+        const checks = data.weeks[weekKey]?.[goal.id] || [];
+        const completed = items.filter(item => checks.includes(item.id)).length;
+        total += items.length;
+        done += completed;
+
+        const card = element('article', 'goal');
+        const head = element('div', 'goalhead');
+        head.append(element('h2', '', goal.name),
+          element('small', '', `${completed} of ${items.length} complete`));
+        card.append(head);
+
+        items.forEach((item, index) => {
+          const title = `${goal.name} ${index + 1}`;
+          const row = element('div', 'task');
+          const label = element('label');
+          const box = element('input');
+          box.type = 'checkbox';
+          box.checked = checks.includes(item.id);
+          box.onchange = () => save(d => {
+            const group = d.weeks[weekKey] ??= {};
+            const set = new Set(group[goal.id]);
+            if (box.checked) set.add(item.id);
+            else set.delete(item.id);
+            group[goal.id] = [...set];
+          });
+          label.append(box, element('span', '', title));
+          const remove = button('×', () => editItems(goal.id, list => {
+            list.find(x => x.id === item.id).end = weekKey;
+          }));
+          remove.title = `Remove ${title} from this week onward`;
+          remove.setAttribute('aria-label', remove.title);
+          row.append(label, remove);
+          card.append(row);
+        });
+
+        const foot = element('div', 'row foot');
+        foot.append(button('+ Add item', () => editItems(goal.id, list => {
+          list.push({ id: crypto.randomUUID(), start: weekKey });
+        })));
+        foot.append(button('Delete list', () => {
+          if (confirm(`Delete “${goal.name}” from this week onward? Earlier weeks stay saved.`)) {
+            save(d => { d.goals.find(g => g.id === goal.id).end = weekKey; });
+          }
+        }, 'quiet'));
+        card.append(foot);
+        board.append(card);
+      }
+
+      $('count').textContent = `${done} / ${total} completed`;
+      $('progress').max = total || 1;
+      $('progress').value = done;
+      if ($('drawer').open) renderHabits(data);
+    }
+
+    function moveWeek(days) {
+      week.setDate(week.getDate() + days);
+      render();
+    }
+
+    $('prev').onclick = () => moveWeek(-7);
+    $('next').onclick = () => moveWeek(7);
+    $('today').onclick = () => { week = monday(); render(); };
+    $('newGoal').onclick = () => {
+      $('goalForm').reset();
+      $('goalDialog').showModal();
+      $('goalName').focus();
+    };
+    $('cancelGoal').onclick = () => $('goalDialog').close();
+    $('goalForm').onsubmit = event => {
+      event.preventDefault();
+      const name = $('goalName').value.trim();
+      if (!name) return $('goalName').focus();
+      if (save(data => data.goals.push({
+        id: crypto.randomUUID(), name, target: Number($('target').value), start: dateKey(week)
+      }))) {
+        $('goalDialog').close();
+        $('board').scrollLeft = $('board').scrollWidth;
+      }
+    };
+
+    function elapsed(start, now) {
+      const from = new Date(start);
+      const to = new Date(Math.max(start, now));
+      let months = (to.getFullYear() - from.getFullYear()) * 12
+        + to.getMonth() - from.getMonth();
+
+      function afterMonths(n) {
+        const date = new Date(from);
+        date.setDate(1);
+        date.setMonth(date.getMonth() + n);
+        const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+        date.setDate(Math.min(from.getDate(), lastDay));
+        return date;
+      }
+
+      if (afterMonths(months) > to) months--;
+      const anchor = afterMonths(months);
+      const calendarDay = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+      let days = Math.round((calendarDay(to) - calendarDay(anchor)) / 86400000);
+      const lastDay = new Date(anchor);
+      lastDay.setDate(anchor.getDate() + days);
+      if (lastDay > to) {
+        days--;
+        lastDay.setDate(lastDay.getDate() - 1);
+      }
+      const hours = Math.floor((to - lastDay) / 3600000);
+      return [Math.floor(months / 12), months % 12, Math.floor(days / 7), days % 7, hours];
+    }
+
+    function updateClocks() {
+      for (const clock of document.querySelectorAll('.clock')) {
+        const values = elapsed(Number(clock.dataset.start), Date.now());
+        clock.querySelectorAll('b').forEach((node, i) => { node.textContent = values[i]; });
+      }
+    }
+
+    function renderHabits(data) {
+      const list = $('habits');
+      list.replaceChildren();
+      for (const habit of data.habits || []) {
+        const card = element('article', 'habit');
+        const clock = element('div', 'clock');
+        clock.dataset.start = habit.start;
+        for (const unit of ['Years', 'Months', 'Weeks', 'Days', 'Hours']) {
+          const cell = element('span');
+          cell.append(element('b'), unit);
+          clock.append(cell);
+        }
+        const actions = element('div', 'tools');
+        actions.append(button('Log a slip', () => {
+          if (confirm(`Restart the timer for “${habit.name}” from now?`)) {
+            save(d => { d.habits.find(h => h.id === habit.id).start = Date.now(); });
+          }
+        }), button('Delete habit', () => {
+          if (confirm(`Delete “${habit.name}” and its timer?`)) {
+            save(d => { d.habits = d.habits.filter(h => h.id !== habit.id); });
+          }
+        }, 'quiet'));
+        card.append(element('h3', '', habit.name),
+          element('small', '', 'Since ' + new Date(habit.start).toLocaleString()),
+          clock, actions);
+        list.append(card);
+      }
+      updateClocks();
+    }
+
+    function localMinute() {
+      const now = new Date();
+      return new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+        .toISOString().slice(0, 16);
+    }
+
+    $('openHabits').onclick = () => {
+      $('since').value = localMinute();
+      renderHabits(read());
+      $('drawer').showModal();
+    };
+    $('closeHabits').onclick = () => $('drawer').close();
+    $('habitForm').onsubmit = event => {
+      event.preventDefault();
+      const name = $('habitName').value.trim();
+      const start = new Date($('since').value).getTime();
+      if (!name) return $('habitName').focus();
+      if (!Number.isFinite(start) || start > Date.now()) {
+        alert('Choose a start time in the past or present.');
+        return;
+      }
+      if (save(d => { (d.habits ??= []).push({ id: crypto.randomUUID(), name, start }); })) {
+        $('habitName').value = '';
+        $('since').value = localMinute();
+      }
+    };
+
+    setInterval(() => { if ($('drawer').open) updateClocks(); }, 1000);
+    window.addEventListener('storage', render);
+    render();
+  </script>
+</body>
+</html>
